@@ -126,10 +126,10 @@ dialog.detail::backdrop { background: rgba(0, 0, 0, .65); }
 .close { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; height: fit-content; }
 .detail-section { padding: 14px 20px 18px; border-top: 1px solid var(--line); margin-top: 14px; }
 .detail-section h3 { margin: 0 0 10px; font-size: 15px; }
-.equation { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; }
+.equation { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; }
 .equation > div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
 .equation span { color: var(--muted); font-size: 13px; }
-.equation b { font-size: 14px; }
+.equation b { font-size: 14px; white-space: nowrap; }
 .equation .total { border-color: var(--accent-dim); }
 .equation .total b { color: var(--accent); }
 .detail-section p { color: var(--muted); margin: 10px 0 0; font-size: 13px; }

@@ -132,6 +132,20 @@
     return row.verdict;
   }
 
+  // What the verdict would be if the farmer pool were half the size: the top rows are SKIP
+  // because their TVL dilutes the pool, so this line says whether the SKIP sits close to the
+  // line or is firm. Only SKIP rows carry it; a FARM already beats the risk-free yield.
+  function sensitivityText(v) {
+    if (!v || v.half_pool_verdict === undefined) return null;
+    var half = fmtSmallUsd(v.half_pool_expected_airdrop_usd);
+    var pct = v.half_pool_expected_return_pct.toFixed(2);
+    var rf = v.risk_free_yield_pct.toFixed(2);
+    if (v.half_pool_verdict === 'FARM') {
+      return 'Sensitivity: if the farmer pool were half the size, the expected airdrop would be ' + half + ' (' + pct + '% vs risk-free ' + rf + '%) and the verdict would be FARM — this row sits close to the line.';
+    }
+    return 'Sensitivity: even with half the farmer pool, the expected airdrop would be ' + half + ' (' + pct + '%), still below the risk-free ' + rf + '% — the SKIP is not marginal.';
+  }
+
   function el(tag, attrs) {
     var node = document.createElement(tag);
     if (attrs) {
@@ -389,6 +403,7 @@
         el('li', null, el('b', { text: 'Fully diluted value: ' }), 'fitted market cap / ' + a.comparables_circulating_share + ', on the assumption the traded comparables circulate about half their supply.'),
         el('li', null, el('b', { text: 'Launch float: ' }), 'x ' + a.launch_circulating_share + ', on the assumption a new launch circulates about a quarter of its supply.'),
         el('li', null, el('b', { text: 'Farmer pool: ' }), 'about ' + Math.round(a.farmer_pool_share * 100) + '% of the implied value reaches farmers, split across about one farmer per $' + a.farmer_capital_usd.toLocaleString('en-US') + ' of TVL.'),
+        el('li', null, el('b', { text: 'Verdict sensitivity: ' }), 'each detail view also shows what the verdict would be if the farmer pool were half the size, so a SKIP that would flip to FARM reads as close to the line and one that would not reads as a firm SKIP.'),
         el('li', null, el('b', { text: 'Risk-free yield: ' }), (a.risk_free_annual * 100).toFixed(1) + '% a year; the farm verdict compares the expected airdrop against it on the same capital over the same hold.')
       ),
       el('h3', { text: 'What the board covers, and what it does not claim' }),
@@ -441,7 +456,8 @@
       el('div', { class: 'verdict-box' },
         el('span', { class: 'verdict ' + verdict.verdict.toLowerCase(), text: verdict.verdict }),
         el('p', { text: 'Expected airdrop ' + fmtSmallUsd(verdict.expected_airdrop_usd) + ' per farmer (5% of implied value, one farmer per $1,000 of TVL) against ' + fmtSmallUsd(verdict.gas_usd) + ' of gas and ' + fmtSmallUsd(verdict.opportunity_cost_usd) + ' of forgone risk-free yield on $' + row.capital_usd + ' over ' + row.hold_days + ' days. Expected return ' + verdict.expected_return_pct.toFixed(2) + '% vs risk-free ' + verdict.risk_free_yield_pct.toFixed(2) + '%: ' + (verdict.verdict === 'FARM' ? 'the farm beats leaving the capital idle.' : 'the farm does not beat leaving the capital idle — farm a higher-ranked protocol instead.') })
-      )
+      ),
+      verdict.verdict === 'SKIP' && sensitivityText(verdict) ? el('p', { class: 'sub', text: sensitivityText(verdict) }) : null
     ));
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Farm plan' }),

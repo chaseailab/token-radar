@@ -560,9 +560,11 @@ export function opportunityCostUsd(capital: number, holdDays: number): number {
  * A farmer's expected airdrop value, under the page's stated
  * assumptions: about 5% of the token's implied value reaches farmers,
  * split across about one farmer per $1,000 of the protocol's TVL.
+ * `farmerCapitalUsd` is the TVL per farmer: double it and the pool is
+ * half the size, which is how the verdict's sensitivity is computed.
  */
-export function expectedAirdropUsd(probability: number, impliedValueUsd: number, tvlUsd: number): number {
-  const farmers = Math.max(1, tvlUsd / ASSUMPTIONS.farmer_capital_usd);
+export function expectedAirdropUsd(probability: number, impliedValueUsd: number, tvlUsd: number, farmerCapitalUsd: number = ASSUMPTIONS.farmer_capital_usd): number {
+  const farmers = Math.max(1, tvlUsd / farmerCapitalUsd);
   return Math.round(((probability * impliedValueUsd * ASSUMPTIONS.farmer_pool_share) / farmers) * 100) / 100;
 }
 
@@ -574,6 +576,12 @@ export interface FarmVerdict {
   opportunity_cost_usd: number;
   risk_free_yield_pct: number;
   expected_return_pct: number;
+  /** The verdict if the farmer pool were half the size (one farmer per $2,000 of TVL). */
+  half_pool_verdict: 'FARM' | 'SKIP';
+  /** The expected airdrop per farmer if the pool were half the size. */
+  half_pool_expected_airdrop_usd: number;
+  /** The expected return if the pool were half the size, in per cent of the capital. */
+  half_pool_expected_return_pct: number;
 }
 
 export function farmVerdict(p: SnapshotProtocol, age: number | null, breakdown: ImpliedBreakdown): FarmVerdict {
@@ -582,15 +590,25 @@ export function farmVerdict(p: SnapshotProtocol, age: number | null, breakdown: 
   const gas = gasCostUsd(hold, capital);
   const opp = opportunityCostUsd(capital, hold);
   const ev = expectedAirdropUsd(breakdown.probability, breakdown.implied_value_usd, p.tvl_usd);
+  // The sensitivity: the same expected airdrop with half the farmer pool
+  // (one farmer per $2,000 of TVL instead of $1,000). The top rows are
+  // SKIP because their TVL dilutes the pool; this shows whether the SKIP
+  // is close to the line or firm.
+  const halfEv = expectedAirdropUsd(breakdown.probability, breakdown.implied_value_usd, p.tvl_usd, 2 * ASSUMPTIONS.farmer_capital_usd);
   const riskFreePct = Math.round(ASSUMPTIONS.risk_free_annual * (hold / 365) * 10000) / 100;
   const expectedPct = Math.round((ev / capital) * 10000) / 100;
+  const halfPct = Math.round((halfEv / capital) * 10000) / 100;
+  const beatsRiskFree = (value: number): boolean => value / capital > ASSUMPTIONS.risk_free_annual * (hold / 365);
   return {
-    verdict: ev / capital > ASSUMPTIONS.risk_free_annual * (hold / 365) ? 'FARM' : 'SKIP',
+    verdict: beatsRiskFree(ev) ? 'FARM' : 'SKIP',
     expected_airdrop_usd: ev,
     gas_usd: gas,
     opportunity_cost_usd: opp,
     risk_free_yield_pct: riskFreePct,
     expected_return_pct: expectedPct,
+    half_pool_verdict: beatsRiskFree(halfEv) ? 'FARM' : 'SKIP',
+    half_pool_expected_airdrop_usd: halfEv,
+    half_pool_expected_return_pct: halfPct,
   };
 }
 
